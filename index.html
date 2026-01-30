@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Brain Reactor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+  margin:0; font-family:system-ui,Segoe UI,Roboto; background:#111; color:#eee;
+  display:flex; justify-content:center; align-items:center; height:100vh;
+}
+.app{width:100%; max-width:420px; padding:16px; text-align:center;}
+button{
+  width:100%; padding:14px; margin:8px 0; font-size:16px;
+  border:none; border-radius:10px; background:#1e40af; color:#fff;
+  cursor:pointer;
+}
+button:hover{background:#2563eb;}
+.card{background:#1f2937; padding:16px; border-radius:14px; margin-top:12px;}
+.task{font-size:24px; margin:20px 0;}
+.options{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;}
+#failOverlay{
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.8); display:none; justify-content:center; align-items:center;
+  z-index:999;
+}
+#failOverlay .card{max-width:300px;}
+.closeBtn{position:absolute; top:10px; right:15px; font-size:18px; cursor:pointer;}
+.stats{display:flex; justify-content:space-between; font-size:14px; margin-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <h2>🧠 Brain Reactor</h2>
+  <div class="stats">
+    <div>Score: <span id="score">0</span></div>
+    <div>Best: <span id="best">0</span></div>
+  </div>
+
+  <div class="card" id="menu">
+    <button onclick="startGame()">Start Game</button>
+  </div>
+
+  <div class="card hidden" id="game">
+    <div class="task" id="task">Task will appear here</div>
+    <div class="options" id="options"></div>
+  </div>
+</div>
+
+<!-- Fail Overlay -->
+<div id="failOverlay">
+  <div class="card">
+    <div class="closeBtn" onclick="closeFail()">✖</div>
+    <h3>You Failed</h3>
+    <button onclick="retry()">Retry</button>
+    <button onclick="goHome()">Home</button>
+  </div>
+</div>
+
+<script>
+let score=0;
+let best=0;
+let currentAnswer=0;
+
+const tasks=[
+  ()=>{ let a=r(1,9),b=r(1,9); currentAnswer=a+b; return `${a} + ${b}` },
+  ()=>{ let a=r(1,20),b=r(1,20); currentAnswer=a-b; return `${a} - ${b}` },
+  ()=>{ let a=r(1,10),b=r(1,10); currentAnswer=a*b; return `${a} × ${b}` }
+];
+
+function startGame(){
+  score=0; updateScore();
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  nextTask();
+}
+
+function nextTask(){
+  const t=tasks[r(0,tasks.length-1)]();
+  document.getElementById("task").textContent=t;
+  buildOptions();
+}
+
+function buildOptions(){
+  const o=document.getElementById("options");
+  o.innerHTML="";
+  let arr=[currentAnswer];
+  while(arr.length<4){
+    let val=r(currentAnswer-5,currentAnswer+5);
+    if(!arr.includes(val)) arr.push(val);
+  }
+  arr.sort(()=>Math.random()-0.5);
+  arr.forEach(v=>{
+    const b=document.createElement("button");
+    b.textContent=v;
+    b.onclick=()=>checkAnswer(v);
+    o.appendChild(b);
+  });
+}
+
+function checkAnswer(v){
+  if(v==currentAnswer){
+    score+=10; updateScore();
+    nextTask();
+  } else {
+    showFail();
+  }
+}
+
+function showFail(){
+  document.getElementById("failOverlay").style.display="flex";
+}
+
+function closeFail(){
+  document.getElementById("failOverlay").style.display="none";
+}
+
+function retry(){
+  document.getElementById("failOverlay").style.display="none";
+  nextTask();
+}
+
+function goHome(){
+  document.getElementById("failOverlay").style.display="none";
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+}
+
+function updateScore(){
+  document.getElementById("score").textContent=score;
+  if(score>best){ best=score; document.getElementById("best").textContent=best; }
+}
+
+function r(a,b){ return Math.floor(Math.random()*(b-a+1))+a }
+</script>
+</body>
+</html>
